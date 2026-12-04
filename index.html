@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Wedding Card Namer</title>
+  <style>
+    :root {
+      --brand: #8b2635;
+      --brand-dark: #6d1c28;
+      --bg: #faf7f4;
+      --surface: #ffffff;
+      --border: #d9cfc7;
+      --text: #241b17;
+      --muted: #665850;
+      --target-size: 24px;
+      color-scheme: light;
+    }
+
+    @media (pointer: coarse) {
+      :root {
+        --target-size: 44px;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      accent-color: var(--brand);
+      line-height: 1.5;
+      overflow-wrap: break-word;
+    }
+
+    canvas {
+      max-inline-size: 100%;
+      block-size: auto;
+    }
+
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: max(0.85rem, env(safe-area-inset-top, 0px))
+               max(0.85rem, env(safe-area-inset-right, 0px))
+               max(1.25rem, env(safe-area-inset-bottom, 0px))
+               max(0.85rem, env(safe-area-inset-left, 0px));
+      display: grid;
+      grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .app {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .panel {
+      min-inline-size: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: 1.3rem;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    .subtitle {
+      margin: 0 0 1rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+      text-wrap: pretty;
+    }
+
+    :where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), label:has(input[type="checkbox"], input[type="radio"])) {
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-block-end: 0.9rem;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    label, legend {
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-wrap: pretty;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      font: inherit;
+      font-size: max(1rem, 1em);
+      color: var(--text);
+      background: #fff;
+      border: 1px solid #767676;
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+      min-height: 44px;
+      width: 100%;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 64px;
+    }
+
+    input[type="file"] {
+      font: inherit;
+      font-size: 0.9rem;
+      width: 100%;
+      padding: 0.4rem 0;
+    }
+
+    input[type="color"] {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.2rem;
+      border: 1px solid #767676;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      min-height: 40px;
+      cursor: pointer;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    fieldset {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem 0.7rem;
+      margin: 0 0 0.9rem;
+      min-inline-size: 0;
+    }
+
+    .card-choices {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.45rem;
+      margin-top: 0.35rem;
+    }
+
+    .card-option {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      min-height: 48px;
+      width: 100%;
+    }
+
+    .card-option:has(input:checked) {
+      border-color: var(--brand);
+      background: #fbf3f4;
+    }
+
+    .radio-row {
+      display: flex;
+      gap: 0.75rem 1rem;
+      flex-wrap: wrap;
+      margin-top: 0.25rem;
+    }
+
+    .inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-weight: 500;
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .actions > button {
+      flex: 1 1 160px;
+    }
+
+    button {
+      font: inherit;
+      font-weight: 600;
+      min-height: 48px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      padding: 0.65rem 1rem;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--brand-dark);
+    }
+
+    .btn-secondary {
+      min-height: 38px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f3ede7;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .nudge-pad {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .nudge-pad button {
+      min-width: 48px;
+      min-height: 44px;
+      padding: 0.35rem 0.65rem;
+    }
+
+    .advanced-box {
+      margin-top: 0.9rem;
+      border-top: 1px solid var(--border);
+      padding-top: 0.65rem;
+    }
+
+    .advanced-box > summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 0.35rem 0;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+    }
+
+    .advanced-body {
+      padding-top: 0.75rem;
+    }
+
+    :focus-visible {
+      outline: 3px solid #0b57d0;
+      outline-offset: 2px;
+    }
+
+    .status {
+      min-height: 1.4em;
+      margin-top: 0.65rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .status[data-error="true"] {
+      color: #b00020;
+      font-weight: 600;
+    }
+
+    .stage-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .stage-toolbar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .stage-toolbar > :not(button, input, select, textarea, a, [role="button"], label) {
+      min-inline-size: 0;
+    }
+
+    .canvas-box {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #eee7e0;
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    @media (pointer: fine) {
+      .canvas-box {
+        cursor: crosshair;
+      }
+    }
+
+    .canvas-box canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 78vh;
+      width: auto;
+      height: auto;
+      pointer-events: none;
+    }
+
+    .empty-state {
+      width: 100%;
+      min-height: 300px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 1.5rem;
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .name-overlay {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -0.8em);
+      white-space: pre;
+      line-height: 1.6;
+      cursor: grab;
+      touch-action: none;
+      padding: 2px 8px;
+      border: 1px dashed rgba(139, 38, 53, 0.5);
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .name-overlay:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="panel">
+      <h1>Wedding Card Namer</h1>
+      <p class="subtitle">Pick your card, type the guest name, and download or share the PDF.</p>
+
+      <form id="card-form" novalidate>
+        <fieldset id="card-fieldset">
+          <legend>1. Choose Card</legend>
+          <div id="card-choices" class="card-choices"></div>
+        </fieldset>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="guest-name">2. Guest Name</label>
+            <button type="button" id="clear-name-btn" class="btn-secondary">Clear</button>
+          </div>
+          <textarea id="guest-name" name="guestName" rows="2" placeholder="Mr. &amp; Mrs. Sharma" enterkeyhint="done" required></textarea>
+          <span class="hint">Pre-aligned to the blank line. Press Enter for a second line.</span>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="download-btn" class="btn-primary" disabled>Download PDF</button>
+          <button type="button" id="share-btn" class="btn-secondary" hidden>Share / WhatsApp</button>
+        </div>
+
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+
+        <details id="style-details" class="advanced-box">
+          <summary>Font, size, color &amp; fine position</summary>
+          <div class="advanced-body">
+            <div class="field" id="page-field" hidden>
+              <label for="page-select">Card Page</label>
+              <select id="page-select" name="page"></select>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="font-select">Font</label>
+                <select id="font-select" name="fontId">
+                  <option value="times">Times / Georgia</option>
+                  <option value="helvetica">Helvetica / Sans</option>
+                  <option value="courier">Courier</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="font-color">Color</label>
+                <input type="color" id="font-color" name="color" value="#1a1412">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="font-size">Size: <span id="size-readout">20</span> pt</label>
+              <input type="range" id="font-size" name="fontSize" min="10" max="72" step="1" value="20">
+            </div>
+
+            <div class="row-2">
+              <fieldset>
+                <legend>Align</legend>
+                <div class="radio-row">
+                  <label class="inline-check" for="align-left">
+                    <input type="radio" id="align-left" name="align" value="left">
+                    Left
+                  </label>
+                  <label class="inline-check" for="align-center">
+                    <input type="radio" id="align-center" name="align" value="center" checked>
+                    Center
+                  </label>
+                  <label class="inline-check" for="align-right">
+                    <input type="radio" id="align-right" name="align" value="right">
+                    Right
+                  </label>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend>Weight</legend>
+                <div class="radio-row">
+                  <label class="inline-check" for="font-bold">
+                    <input type="checkbox" id="font-bold" name="bold" checked>
+                    Bold
+                  </label>
+                </div>
+              </fieldset>
+            </div>
+
+            <div class="field">
+              <label>Fine-tune position (or drag the name box)</label>
+              <div class="nudge-pad">
+                <button type="button" class="btn-secondary" data-dx="-0.008" data-dy="0" aria-label="Move left">←</button>
+                <button type="button" class="btn-secondary" data-dx="0" data-dy="-0.006" aria-label="Move up">↑</button>
+                <button type="button" class="btn-secondary" data-dx="0" data-dy="0.006" aria-label="Move down">↓</button>
+                <button type="button" class="btn-secondary" data-dx="0.008" data-dy="0" aria-label="Move right">→</button>
+                <button type="button" id="reset-pos-btn" class="btn-secondary" hidden>Reset line</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="pdf-file">Or upload another PDF</label>
+              <input type="file" id="pdf-file" name="pdfFile" accept="application/pdf,.pdf">
+              <span class="hint" id="file-info"></span>
+            </div>
+          </div>
+        </details>
+      </form>
+    </section>
+
+    <section class="panel stage-wrap" aria-label="Wedding card preview">
+      <div class="stage-toolbar">
+        <span id="pos-readout">Loading card...</span>
+        <span class="hint">Drag the name pill to adjust</span>
+      </div>
+
+      <div id="empty-state" class="empty-state">
+        <div>
+          <strong>Loading your wedding cards...</strong>
+        </div>
+      </div>
+
+      <div id="canvas-box" class="canvas-box" hidden>
+        <canvas id="page-canvas" aria-label="Wedding card page preview"></canvas>
+        <div id="name-overlay" class="name-overlay"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./lib/pdf-lib.min.js"></script>
+  <script src="./lib/pdf.min.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "./lib/pdf.worker.min.js";
+
+    const PRESET_CARDS = [
+      {
+        id: "alims-wedding",
+        label: "Alim's Wedding Card (3 pages)",
+        url: "./cards/alims-wedding.pdf",
+        downloadPrefix: "Alim Wedding Card",
+        defaults: {
+          page: 0,
+          x: 0.53,
+          y: 0.621,
+          fontId: "times",
+          fontSize: 20,
+          color: "#1a1412",
+          align: "center",
+          bold: true,
+        },
+      },
+      {
+        id: "reception-walima",
+        label: "Reception / Walima Card (1 page)",
+        url: "./cards/reception-walima.pdf",
+        downloadPrefix: "Reception Walima Card",
+        defaults: {
+          page: 0,
+          x: 0.555,
+          y: 0.196,
+          fontId: "times",
+          fontSize: 18,
+          color: "#1f1a17",
+          align: "center",
+          bold: true,
+        },
+      },
+    ];
+
+    const FONT_MAP = {
+      times: {
+        css: '"Times New Roman", Times, Georgia, serif',
+        regular: () => PDFLib.StandardFonts.TimesRoman,
+        bold: () => PDFLib.StandardFonts.TimesRomanBold,
+      },
+      helvetica: {
+        css: '"Helvetica Neue", Arial, sans-serif',
+        regular: () => PDFLib.StandardFonts.Helvetica,
+        bold: () => PDFLib.StandardFonts.HelveticaBold,
+      },
+      courier: {
+        css: '"Courier New", Courier, monospace',
+        regular: () => PDFLib.StandardFonts.Courier,
+        bold: () => PDFLib.StandardFonts.CourierBold,
+      },
+    };
+
+    const STORAGE_KEY = "wedding-card-namer-prefs-v3";
+    const els = {
+      form: document.getElementById("card-form"),
+      cardChoices: document.getElementById("card-choices"),
+      pdfFile: document.getElementById("pdf-file"),
+      fileInfo: document.getElementById("file-info"),
+      guestName: document.getElementById("guest-name"),
+      clearNameBtn: document.getElementById("clear-name-btn"),
+      pageField: document.getElementById("page-field"),
+      pageSelect: document.getElementById("page-select"),
+      fontSelect: document.getElementById("font-select"),
+      fontColor: document.getElementById("font-color"),
+      fontSize: document.getElementById("font-size"),
+      sizeReadout: document.getElementById("size-readout"),
+      fontBold: document.getElementById("font-bold"),
+      downloadBtn: document.getElementById("download-btn"),
+      shareBtn: document.getElementById("share-btn"),
+      status: document.getElementById("status"),
+      styleDetails: document.getElementById("style-details"),
+      emptyState: document.getElementById("empty-state"),
+      canvasBox: document.getElementById("canvas-box"),
+      pageCanvas: document.getElementById("page-canvas"),
+      nameOverlay: document.getElementById("name-overlay"),
+      posReadout: document.getElementById("pos-readout"),
+      resetPosBtn: document.getElementById("reset-pos-btn"),
+    };
+
+    const canSharePdf = (() => {
+      try {
+        return typeof navigator.share === "function"
+          && typeof navigator.canShare === "function"
+          && navigator.canShare({ files: [new File([""], "card.pdf", { type: "application/pdf" })] });
+      } catch {
+        return false;
+      }
+    })();
+
+    const isFinePointer = window.matchMedia("(pointer: fine)").matches;
+    if (window.innerWidth > 860) {
+      els.styleDetails.open = true;
+    }
+
+    const state = {
+      loaded: false,
+      activeCardId: "",
+      defaults: null,
+      pdfBytes: null,
+      pdfJsDoc: null,
+      pageWidthPt: 595,
+      baseStem: "wedding-card",
+      pageCount: 0,
+      page: 0,
+      x: 0.5,
+      y: 0.5,
+      fontId: "times",
+      fontSize: 20,
+      color: "#1a1412",
+      align: "center",
+      bold: true,
+      dragging: false,
+      renderTask: null,
+    };
+
+    function setStatus(message, isError = false) {
+      els.status.textContent = message;
+      els.status.dataset.error = isError ? "true" : "false";
+    }
+
+    function readAllPrefs() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function savePrefs() {
+      const key = state.activeCardId || "custom";
+      try {
+        const all = readAllPrefs();
+        all.lastCardId = state.activeCardId;
+        all.byCard = all.byCard || {};
+        all.byCard[key] = {
+          page: state.page,
+          x: state.x,
+          y: state.y,
+          fontId: state.fontId,
+          fontSize: state.fontSize,
+          color: state.color,
+          align: state.align,
+          bold: state.bold,
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+      } catch {
+        // Ignore storage errors.
+      }
+    }
+
+    function applySettings(src) {
+      if (!src) return;
+      if (typeof src.x === "number") state.x = Math.min(1, Math.max(0, src.x));
+      if (typeof src.y === "number") state.y = Math.min(1, Math.max(0, src.y));
+      if (typeof src.fontId === "string" && FONT_MAP[src.fontId]) state.fontId = src.fontId;
+      if (typeof src.fontSize === "number") state.fontSize = src.fontSize;
+      if (typeof src.color === "string") state.color = src.color;
+      if (src.align === "left" || src.align === "center" || src.align === "right") state.align = src.align;
+      if (typeof src.bold === "boolean") state.bold = src.bold;
+      if (typeof src.page === "number") state.page = Math.max(0, src.page);
+    }
+
+    function syncControlsFromState() {
+      els.fontSelect.value = state.fontId;
+      els.fontColor.value = state.color;
+      els.fontSize.value = String(state.fontSize);
+      els.sizeReadout.textContent = String(state.fontSize);
+      els.fontBold.checked = state.bold;
+      const radio = els.form.querySelector(`input[name="align"][value="${state.align}"]`);
+      if (radio) radio.checked = true;
+    }
+
+    function renderOverlay() {
+      if (!state.loaded) return;
+      const canvasWidth = els.pageCanvas.clientWidth;
+      if (!state.pageWidthPt || !canvasWidth) return;
+
+      const scale = canvasWidth / state.pageWidthPt;
+      const text = els.guestName.value || "Guest Name";
+      const alignShift = state.align === "center" ? "-50%" : state.align === "right" ? "-100%" : "0%";
+      const fontDef = FONT_MAP[state.fontId] || FONT_MAP.times;
+
+      els.nameOverlay.textContent = text;
+      els.nameOverlay.style.left = `${state.x * 100}%`;
+      els.nameOverlay.style.top = `${state.y * 100}%`;
+      els.nameOverlay.style.transform = `translate(${alignShift}, -0.8em)`;
+      els.nameOverlay.style.textAlign = state.align;
+      els.nameOverlay.style.fontSize = `${state.fontSize * scale}px`;
+      els.nameOverlay.style.color = state.color;
+      els.nameOverlay.style.fontFamily = fontDef.css;
+      els.nameOverlay.style.fontWeight = state.bold ? "700" : "400";
+      els.nameOverlay.style.opacity = els.guestName.value.trim() ? "1" : "0.45";
+
+      els.posReadout.textContent = `Page ${state.page + 1} · ${Math.round(state.x * 100)}%, ${Math.round(state.y * 100)}%`;
+      els.downloadBtn.disabled = !state.loaded;
+      els.shareBtn.hidden = !canSharePdf;
+      els.shareBtn.disabled = !state.loaded;
+    }
+
+    async function renderPage(pageIndex) {
+      if (!state.pdfJsDoc) return;
+      state.page = pageIndex;
+      els.pageSelect.value = String(pageIndex);
+
+      if (state.renderTask) {
+        try { state.renderTask.cancel(); } catch { /* ignore */ }
+      }
+
+      const page = await state.pdfJsDoc.getPage(pageIndex + 1);
+      const baseViewport = page.getViewport({ scale: 1 });
+      state.pageWidthPt = baseViewport.width;
+
+      const renderScale = Math.min(2.5, Math.max(1.5, window.devicePixelRatio || 1.5));
+      const viewport = page.getViewport({ scale: renderScale });
+
+      els.pageCanvas.width = Math.round(viewport.width);
+      els.pageCanvas.height = Math.round(viewport.height);
+      const ctx = els.pageCanvas.getContext("2d");
+
+      state.renderTask = page.render({ canvasContext: ctx, viewport });
+      await state.renderTask.promise;
+      renderOverlay();
+      savePrefs();
+    }
+
+    async function loadPdfBytes(bytes, baseStem) {
+      // Copy buffer before passing to pdf.js because its worker may detach the ArrayBuffer.
+      const originalBytes = new Uint8Array(bytes);
+      const doc = await pdfjsLib.getDocument({ data: originalBytes.slice(0) }).promise;
+
+      state.loaded = true;
+      state.pdfBytes = originalBytes;
+      state.pdfJsDoc = doc;
+      state.baseStem = baseStem;
+      state.pageCount = doc.numPages;
+      if (state.page >= state.pageCount) state.page = 0;
+
+      els.fileInfo.textContent = `${baseStem}.pdf (${state.pageCount} page${state.pageCount === 1 ? "" : "s"})`;
+      els.pageSelect.innerHTML = "";
+      for (let i = 0; i < state.pageCount; i += 1) {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = `Page ${i + 1}`;
+        els.pageSelect.appendChild(opt);
+      }
+      els.pageField.hidden = state.pageCount <= 1;
+      els.emptyState.hidden = true;
+      els.canvasBox.hidden = false;
+      els.resetPosBtn.hidden = !state.defaults;
+
+      await renderPage(state.page);
+    }
+
+    async function selectPresetCard(cardId) {
+      const card = PRESET_CARDS.find((c) => c.id === cardId);
+      if (!card) return;
+      setStatus("Loading card...");
+      try {
+        const res = await fetch(card.url);
+        if (!res.ok) throw new Error(`Could not load ${card.label}.`);
+        const buf = await res.arrayBuffer();
+
+        state.activeCardId = card.id;
+        state.defaults = card.defaults;
+
+        const saved = readAllPrefs().byCard?.[card.id];
+        applySettings(card.defaults);
+        if (saved) applySettings(saved);
+        syncControlsFromState();
+
+        await loadPdfBytes(buf, card.downloadPrefix);
+        setStatus("Ready. Type the guest name below.");
+      } catch (err) {
+        setStatus(err.message || "Could not load card.", true);
+      }
+    }
+
+    function initPresetCards() {
+      els.cardChoices.innerHTML = "";
+      const savedCardId = readAllPrefs().lastCardId;
+      const initialId = PRESET_CARDS.some((c) => c.id === savedCardId) ? savedCardId : PRESET_CARDS[0].id;
+
+      for (const card of PRESET_CARDS) {
+        const label = document.createElement("label");
+        label.className = "card-option";
+        label.htmlFor = `card-${card.id}`;
+
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.id = `card-${card.id}`;
+        input.name = "cardChoice";
+        input.value = card.id;
+        input.checked = card.id === initialId;
+        input.addEventListener("change", () => {
+          if (input.checked) selectPresetCard(card.id);
+        });
+
+        const span = document.createElement("span");
+        span.textContent = card.label;
+
+        label.append(input, span);
+        els.cardChoices.appendChild(label);
+      }
+
+      selectPresetCard(initialId);
+    }
+
+    async function uploadCustomPdf(file) {
+      if (!file) return;
+      setStatus("Loading PDF...");
+      try {
+        const buf = await file.arrayBuffer();
+        state.activeCardId = "";
+        state.defaults = null;
+        for (const r of els.cardChoices.querySelectorAll("input[type='radio']")) {
+          r.checked = false;
+        }
+        const stem = (file.name || "wedding-card").replace(/\.pdf$/i, "");
+        await loadPdfBytes(buf, stem);
+        setStatus("Custom PDF loaded. Drag the name pill to place it.");
+      } catch (err) {
+        setStatus(err.message || "Could not load PDF.", true);
+      }
+    }
+
+    function updatePositionFromPointer(clientX, clientY) {
+      const rect = els.canvasBox.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      state.x = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      state.y = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+      renderOverlay();
+      savePrefs();
+    }
+
+    els.nameOverlay.addEventListener("pointerdown", (e) => {
+      if (!state.loaded) return;
+      e.stopPropagation();
+      state.dragging = true;
+      els.nameOverlay.setPointerCapture(e.pointerId);
+      updatePositionFromPointer(e.clientX, e.clientY);
+    });
+
+    els.nameOverlay.addEventListener("pointermove", (e) => {
+      if (!state.dragging) return;
+      updatePositionFromPointer(e.clientX, e.clientY);
+    });
+
+    els.nameOverlay.addEventListener("pointerup", () => {
+      state.dragging = false;
+    });
+
+    els.canvasBox.addEventListener("pointerdown", (e) => {
+      if (!state.loaded || !isFinePointer || e.target === els.nameOverlay) return;
+      state.dragging = true;
+      els.canvasBox.setPointerCapture(e.pointerId);
+      updatePositionFromPointer(e.clientX, e.clientY);
+    });
+
+    els.canvasBox.addEventListener("pointermove", (e) => {
+      if (!state.dragging) return;
+      updatePositionFromPointer(e.clientX, e.clientY);
+    });
+
+    els.canvasBox.addEventListener("pointerup", () => {
+      state.dragging = false;
+    });
+
+    for (const btn of document.querySelectorAll("[data-dx]")) {
+      btn.addEventListener("click", () => {
+        state.x = Math.min(1, Math.max(0, state.x + Number(btn.dataset.dx)));
+        state.y = Math.min(1, Math.max(0, state.y + Number(btn.dataset.dy)));
+        renderOverlay();
+        savePrefs();
+      });
+    }
+
+    els.resetPosBtn.addEventListener("click", () => {
+      if (!state.defaults) return;
+      applySettings(state.defaults);
+      syncControlsFromState();
+      if (state.page !== state.defaults.page) {
+        renderPage(state.defaults.page);
+      } else {
+        renderOverlay();
+      }
+      savePrefs();
+      setStatus("Reset to blank line.");
+    });
+
+    els.clearNameBtn.addEventListener("click", () => {
+      els.guestName.value = "";
+      els.guestName.setCustomValidity("");
+      renderOverlay();
+      els.guestName.focus();
+    });
+
+    window.addEventListener("resize", renderOverlay);
+
+    els.pdfFile.addEventListener("change", () => {
+      const file = els.pdfFile.files && els.pdfFile.files[0];
+      if (file) uploadCustomPdf(file);
+    });
+
+    els.guestName.addEventListener("input", () => {
+      els.guestName.setCustomValidity("");
+      renderOverlay();
+    });
+
+    els.pageSelect.addEventListener("change", () => {
+      renderPage(Number(els.pageSelect.value));
+    });
+
+    els.fontSelect.addEventListener("change", () => {
+      state.fontId = els.fontSelect.value;
+      renderOverlay();
+      savePrefs();
+    });
+
+    els.fontColor.addEventListener("input", () => {
+      state.color = els.fontColor.value;
+      renderOverlay();
+      savePrefs();
+    });
+
+    els.fontSize.addEventListener("input", () => {
+      state.fontSize = Number(els.fontSize.value);
+      els.sizeReadout.textContent = String(state.fontSize);
+      renderOverlay();
+      savePrefs();
+    });
+
+    els.fontBold.addEventListener("change", () => {
+      state.bold = els.fontBold.checked;
+      renderOverlay();
+      savePrefs();
+    });
+
+    els.form.addEventListener("change", (e) => {
+      if (e.target.name === "align") {
+        state.align = e.target.value;
+        renderOverlay();
+        savePrefs();
+      }
+    });
+
+    els.guestName.addEventListener("keydown", (e) => {
+      if (e.isComposing) return;
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        els.form.requestSubmit();
+      }
+    });
+
+    function parseHexColor(hex) {
+      const m = /^#?([0-9a-f]{6})$/i.exec((hex || "").trim());
+      if (!m) return PDFLib.rgb(0.1, 0.08, 0.07);
+      const h = m[1];
+      return PDFLib.rgb(
+        parseInt(h.slice(0, 2), 16) / 255,
+        parseInt(h.slice(2, 4), 16) / 255,
+        parseInt(h.slice(4, 6), 16) / 255,
+      );
+    }
+
+    function sanitizeFilenamePart(text) {
+      return (text || "guest").replace(/[<>:"/\\|?*\x00-\x1f]+/g, "").replace(/\s+/g, " ").trim().slice(0, 60) || "guest";
+    }
+
+    async function generatePdfBlob() {
+      const rawName = els.guestName.value;
+      if (!rawName.trim()) {
+        els.guestName.setCustomValidity("Enter a guest name first.");
+        els.guestName.reportValidity();
+        els.guestName.focus();
+        return null;
+      }
+
+      const pdfDoc = await PDFLib.PDFDocument.load(state.pdfBytes);
+      const page = pdfDoc.getPages()[state.page];
+      const box = page.getCropBox() || { x: 0, y: 0, ...page.getSize() };
+
+      const fontDef = FONT_MAP[state.fontId] || FONT_MAP.times;
+      const font = await pdfDoc.embedFont(state.bold ? fontDef.bold() : fontDef.regular());
+      const color = parseHexColor(state.color);
+
+      const lines = rawName.replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
+      const lineHeight = state.fontSize * 1.6;
+      const capHeight = font.heightAtSize(state.fontSize, { descender: false });
+      const xPt = box.x + state.x * box.width;
+      const yFirstBaseline = box.y + (1 - state.y) * box.height - capHeight / 2;
+
+      lines.forEach((line, idx) => {
+        if (!line) return;
+        const textWidth = font.widthOfTextAtSize(line, state.fontSize);
+        let tx = xPt;
+        if (state.align === "center") tx = xPt - textWidth / 2;
+        else if (state.align === "right") tx = xPt - textWidth;
+
+        page.drawText(line, {
+          x: tx,
+          y: yFirstBaseline - idx * lineHeight,
+          size: state.fontSize,
+          font,
+          color,
+        });
+      });
+
+      const outBytes = await pdfDoc.save();
+      const blob = new Blob([outBytes], { type: "application/pdf" });
+      const guestPart = sanitizeFilenamePart(lines[0]);
+      const filename = `${state.baseStem} - ${guestPart}.pdf`;
+      return { blob, filename };
+    }
+
+    async function exportCard(mode) {
+      if (!state.loaded) {
+        setStatus("Please choose a card first.", true);
+        return;
+      }
+      els.downloadBtn.disabled = true;
+      els.shareBtn.disabled = true;
+      setStatus("Creating updated PDF...");
+      try {
+        const result = await generatePdfBlob();
+        if (!result) return;
+        const { blob, filename } = result;
+
+        if (mode === "share" && canSharePdf) {
+          const file = new File([blob], filename, { type: "application/pdf" });
+          try {
+            await navigator.share({ files: [file], title: filename });
+            setStatus(`Shared ${filename}`);
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") {
+              setStatus("Share cancelled.");
+              return;
+            }
+          }
+        }
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        setStatus(`Downloaded ${filename}`);
+      } catch (err) {
+        setStatus(err.message || "Could not export PDF.", true);
+      } finally {
+        els.downloadBtn.disabled = !state.loaded;
+        els.shareBtn.disabled = !state.loaded;
+      }
+    }
+
+    els.form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      exportCard("download");
+    });
+
+    els.shareBtn.addEventListener("click", () => {
+      exportCard("share");
+    });
+
+    initPresetCards();
+  </script>
+</body>
+</html>
